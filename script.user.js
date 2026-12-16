@@ -1,8 +1,9 @@
+
 // ==UserScript==
-// @name         教學影片防換頁暫停 (選單控制) 
+// @name         教學影片防換頁暫停 (選單控制)
 // @namespace    https://github.com/your-github-username
-// @version      6.4
-// @description  在指定網域盡可能維持影片頁面的可見／焦點狀態；透過 Tampermonkey 選單管理網域。
+// @version      6.5
+// @description  在指定網域盡可能維持影片頁面的可見／焦點狀態；支援網域管理及匯入／匯出設定。
 // @author       ChatGPT
 // @license      MIT
 // @match        *://*/*
@@ -20,42 +21,12 @@
 
     // ---------- 網域清單與驗證 ----------
 
-    function normalizeDomainList(value) {
-        if (!Array.isArray(value)) return [];
-
-        return value
-            .filter(item =>
-                item &&
-                typeof item === 'object' &&
-                typeof item.domain === 'string'
-            )
-            .map(item => ({
-                domain: item.domain.trim().toLowerCase().replace(/\.$/, ''),
-                enabled: item.enabled === true
-            }))
-            .filter(item => isValidHostname(item.domain));
-    }
-
-    function getDomainList() {
-        try {
-            return normalizeDomainList(GM_getValue(STORAGE_KEY, []));
-        } catch (error) {
-            console.error('[Anti-Pause] 讀取網域設定失敗：', error);
-            return [];
-        }
-    }
-
-    function saveDomainList(list) {
-        try {
-            GM_setValue(STORAGE_KEY, normalizeDomainList(list));
-        } catch (error) {
-            console.error('[Anti-Pause] 儲存網域設定失敗：', error);
-            alert('設定儲存失敗，請確認 Tampermonkey 的儲存權限。');
-        }
-    }
-
     function isValidHostname(hostname) {
-        if (typeof hostname !== 'string' || !hostname || hostname.length > 253) {
+        if (
+            typeof hostname !== 'string' ||
+            !hostname ||
+            hostname.length > 253
+        ) {
             return false;
         }
 
@@ -81,6 +52,58 @@
         );
     }
 
+    function normalizeDomainList(value) {
+        if (!Array.isArray(value)) return [];
+
+        return value
+            .filter(item =>
+                item &&
+                typeof item === 'object' &&
+                typeof item.domain === 'string'
+            )
+            .map(item => ({
+                domain: item.domain.trim().toLowerCase().replace(/\.$/, ''),
+                enabled: item.enabled === true
+            }))
+            .filter(item => isValidHostname(item.domain));
+    }
+
+    function getDomainList() {
+        try {
+            return normalizeDomainList(
+                GM_getValue(STORAGE_KEY, [])
+            );
+        } catch (error) {
+            console.error(
+                '[Anti-Pause] 讀取網域設定失敗：',
+                error
+            );
+            return [];
+        }
+    }
+
+    function saveDomainList(list) {
+        try {
+            GM_setValue(
+                STORAGE_KEY,
+                normalizeDomainList(list)
+            );
+            return true;
+
+        } catch (error) {
+            console.error(
+                '[Anti-Pause] 儲存網域設定失敗：',
+                error
+            );
+
+            alert(
+                '設定儲存失敗，請確認 Tampermonkey 的儲存權限。'
+            );
+
+            return false;
+        }
+    }
+
     function parseDomainInput(input) {
         let raw = String(input || '').trim();
 
@@ -92,7 +115,10 @@
 
         try {
             const parsed = new URL(raw);
-            const hostname = parsed.hostname.toLowerCase().replace(/\.$/, '');
+
+            const hostname = parsed.hostname
+                .toLowerCase()
+                .replace(/\.$/, '');
 
             if (
                 !hostname ||
@@ -113,18 +139,19 @@
     // 精確匹配主網域及其子網域
     function domainMatches(hostname, domain) {
         return hostname === domain ||
-               hostname.endsWith('.' + domain);
+            hostname.endsWith('.' + domain);
     }
 
     const domains = getDomainList();
 
     const activeItem = domains.find(item =>
-        item.enabled && domainMatches(currentHost, item.domain)
+        item.enabled &&
+        domainMatches(currentHost, item.domain)
     );
 
     // ---------- 防暫停核心 ----------
 
-    // 保留 v6.2 原本的防暫停機制
+    // 保留原本的防暫停機制
     if (activeItem) {
 
         console.info(
@@ -137,9 +164,13 @@
 
         // 攔截分頁可見性事件
         try {
-            document.addEventListener('visibilitychange', function (event) {
-                event.stopImmediatePropagation();
-            }, true);
+            document.addEventListener(
+                'visibilitychange',
+                function (event) {
+                    event.stopImmediatePropagation();
+                },
+                true
+            );
 
         } catch (error) {
             console.warn(
@@ -363,6 +394,46 @@
 
                 </div>
 
+                <!-- 匯入與匯出 -->
+                <div style="margin-top:16px;padding-top:14px;border-top:1px solid #2d2d44;">
+
+                    <label style="font-size:13px;font-weight:600;display:block;margin-bottom:9px;color:#cbd5e1;">
+                        📦 網址列表備份與還原：
+                    </label>
+
+                    <div style="display:flex;gap:8px;">
+
+                        <button
+                            type="button"
+                            id="ap-export-btn"
+                            style="flex:1;padding:9px 10px;background:#1d4ed8;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;"
+                        >
+                            ↓ 匯出列表
+                        </button>
+
+                        <button
+                            type="button"
+                            id="ap-import-btn"
+                            style="flex:1;padding:9px 10px;background:#047857;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;"
+                        >
+                            ↑ 匯入列表
+                        </button>
+
+                    </div>
+
+                    <div style="margin-top:7px;color:#94a3b8;font-size:11px;line-height:1.5;">
+                        匯出會包含所有網址及其開關狀態。匯入將覆蓋目前列表，並在執行前要求確認。
+                    </div>
+
+                    <input
+                        type="file"
+                        id="ap-import-file"
+                        accept=".json,application/json"
+                        style="display:none;"
+                    >
+
+                </div>
+
             </div>
 
             <div style="border-top:1px solid #2d2d44;padding-top:14px;margin-top:16px;text-align:right;">
@@ -387,6 +458,10 @@
         const listContainer = modal.querySelector('#ap-domain-list');
         const errorBox = modal.querySelector('#ap-input-error');
         const quickAddButton = modal.querySelector('#ap-quick-add-btn');
+
+        const exportButton = modal.querySelector('#ap-export-btn');
+        const importButton = modal.querySelector('#ap-import-btn');
+        const importFileInput = modal.querySelector('#ap-import-file');
 
         quickAddButton.textContent =
             '+ 一鍵填入當前網站（' + currentHost + '）';
@@ -473,7 +548,7 @@
                 enabled: true
             });
 
-            saveDomainList(currentList);
+            if (!saveDomainList(currentList)) return;
 
             input.value = '';
 
@@ -604,7 +679,7 @@
 
                     target.enabled = !target.enabled;
 
-                    saveDomainList(latest);
+                    if (!saveDomainList(latest)) return;
 
                     renderList();
                 });
@@ -630,7 +705,7 @@
                         entry.domain !== item.domain
                     );
 
-                    saveDomainList(latest);
+                    if (!saveDomainList(latest)) return;
 
                     renderList();
                 });
@@ -648,6 +723,233 @@
                 listContainer.appendChild(row);
             });
         }
+
+        // ---------- 匯出網址列表 ----------
+
+        exportButton.addEventListener('click', function () {
+
+            try {
+                const list = getDomainList();
+
+                const backupData = {
+                    version: '1.0',
+                    exportedAt: new Date().toISOString(),
+                    domains: list
+                };
+
+                const json = JSON.stringify(
+                    backupData,
+                    null,
+                    2
+                );
+
+                const blob = new Blob(
+                    [json],
+                    { type: 'application/json;charset=utf-8' }
+                );
+
+                const url = URL.createObjectURL(blob);
+
+                const link = document.createElement('a');
+
+                const date = new Date()
+                    .toISOString()
+                    .replace(/[:.]/g, '-');
+
+                link.href = url;
+
+                link.download =
+                    'Anti-Pause-Backup-' + date + '.json';
+
+                document.body.appendChild(link);
+
+                link.click();
+
+                link.remove();
+
+                setTimeout(function () {
+                    URL.revokeObjectURL(url);
+                }, 1000);
+
+                alert(
+                    '網址列表匯出已完成！\n\n' +
+                    '共匯出 ' + list.length + ' 個網域。'
+                );
+
+            } catch (error) {
+
+                console.error(
+                    '[Anti-Pause] 匯出失敗：',
+                    error
+                );
+
+                alert(
+                    '匯出失敗，請查看瀏覽器主控台。'
+                );
+            }
+        });
+
+        // ---------- 驗證匯入資料 ----------
+
+        function validateImportData(data) {
+
+            if (
+                !data ||
+                typeof data !== 'object' ||
+                Array.isArray(data)
+            ) {
+                throw new Error('檔案內容不是有效的 JSON 物件。');
+            }
+
+            if (data.version !== '1.0') {
+                throw new Error('不支援此備份檔案版本。');
+            }
+
+            if (!Array.isArray(data.domains)) {
+                throw new Error('找不到有效的 domains 網域列表。');
+            }
+
+            if (data.domains.length > 5000) {
+                throw new Error('網域數量超過上限（5000 個）。');
+            }
+
+            const importedList = [];
+            const seenDomains = new Set();
+
+            for (let i = 0; i < data.domains.length; i++) {
+
+                const item = data.domains[i];
+
+                if (
+                    !item ||
+                    typeof item !== 'object' ||
+                    Array.isArray(item)
+                ) {
+                    throw new Error(
+                        '第 ' + (i + 1) + ' 筆資料格式錯誤。'
+                    );
+                }
+
+                if (
+                    typeof item.domain !== 'string' ||
+                    typeof item.enabled !== 'boolean'
+                ) {
+                    throw new Error(
+                        '第 ' + (i + 1) +
+                        ' 筆資料缺少有效的 domain 或 enabled。'
+                    );
+                }
+
+                const domain = item.domain
+                    .trim()
+                    .toLowerCase()
+                    .replace(/\.$/, '');
+
+                if (!isValidHostname(domain)) {
+                    throw new Error(
+                        '第 ' + (i + 1) +
+                        ' 筆網域格式無效：' + item.domain
+                    );
+                }
+
+                if (seenDomains.has(domain)) {
+                    throw new Error(
+                        '備份檔案包含重複網域：' + domain
+                    );
+                }
+
+                seenDomains.add(domain);
+
+                importedList.push({
+                    domain: domain,
+                    enabled: item.enabled
+                });
+            }
+
+            return importedList;
+        }
+
+        // ---------- 匯入網址列表 ----------
+
+        importButton.addEventListener('click', function () {
+
+            importFileInput.value = '';
+
+            importFileInput.click();
+        });
+
+        importFileInput.addEventListener('change', function () {
+
+            const file = importFileInput.files[0];
+
+            if (!file) return;
+
+            // 限制檔案大小為 1 MB
+            if (file.size > 1024 * 1024) {
+
+                alert(
+                    '匯入失敗：檔案大小超過 1 MB。'
+                );
+
+                return;
+            }
+
+            const reader = new FileReader();
+
+            reader.onload = function () {
+
+                try {
+                    const data = JSON.parse(reader.result);
+
+                    const importedList =
+                        validateImportData(data);
+
+                    const confirmed = confirm(
+                        '即將匯入 ' + importedList.length +
+                        ' 個網域。\n\n' +
+                        '⚠️ 注意：匯入會覆蓋目前所有已儲存的網域及開關狀態。\n\n' +
+                        '確定要繼續嗎？'
+                    );
+
+                    if (!confirmed) return;
+
+                    if (!saveDomainList(importedList)) {
+                        return;
+                    }
+
+                    renderList();
+
+                    alert(
+                        '匯入成功！\n\n' +
+                        '已還原 ' + importedList.length +
+                        ' 個網域及其啟用／停用狀態。\n\n' +
+                        '如要讓新設定套用至網站，請重新整理該網站。'
+                    );
+
+                } catch (error) {
+
+                    console.error(
+                        '[Anti-Pause] 匯入失敗：',
+                        error
+                    );
+
+                    alert(
+                        '匯入失敗！\n\n' +
+                        (error.message || '檔案格式錯誤。') +
+                        '\n\n原有網址列表不會受到影響。'
+                    );
+                }
+            };
+
+            reader.onerror = function () {
+
+                alert(
+                    '無法讀取檔案，請確認檔案是否正常。'
+                );
+            };
+
+            reader.readAsText(file, 'UTF-8');
+        });
 
         renderList();
     }
