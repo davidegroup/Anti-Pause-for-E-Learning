@@ -14,7 +14,9 @@
 
 ## 📥 安裝說明
 
-1. 確保您的瀏覽器已安裝 [**Tampermonkey (篡改猴)**](https://www.tampermonkey.net/index.php?browser=chrome&locale=zh) 擴充功能。
+1. 確保您的瀏覽器已安裝 [**Tampermonkey (篡改猴)**](https://www.tampermonkey.net/index.php?browser=chrome&locale=zh) 擴充功能並依照其指示於「管理擴充功能」設定中開啟「允許使用者指令碼」。
+<img width="614" height="73" alt="image" src="https://github.com/user-attachments/assets/02247c97-0234-4b37-9e38-a7f9f0c60d10" />
+
 2. 點擊 [👉 安裝「教學影片防換頁暫停」腳本](https://update.greasyfork.org/scripts/604108/%E6%95%99%E5%AD%B8%E5%BD%B1%E7%89%87%E9%98%B2%E6%8F%9B%E9%A0%81%E6%9A%AB%E5%81%9C%20%28%E9%81%B8%E5%96%AE%E6%8E%A7%E5%88%B6%EF%BC%89.user.js) 直接安裝。
 3. 亦可前往 [Greasy Fork 腳本頁面](https://greasyfork.org/zh-TW/scripts/604108-%E6%95%99%E5%AD%B8%E5%BD%B1%E7%89%87%E9%98%B2%E6%8F%9B%E9%A0%81%E6%9A%AB%E5%81%9C-%E9%81%B8%E5%96%AE%E6%8E%A7%E5%88%B6)，點擊頁面上的 **「安裝此腳本 (Install this script)」** 按鈕完成安裝。
 
