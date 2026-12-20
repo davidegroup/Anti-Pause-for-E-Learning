@@ -26,7 +26,15 @@
 
 1. **開啟設定面板**：
    * 進入任意網頁後，點擊瀏覽器右上角的 **Tampermonkey (篡改猴)** 圖示。
+
+  
+     <img width="269" height="99" alt="image" src="https://github.com/user-attachments/assets/76c937e5-a696-4a0a-86a2-9f74263ec2c8" />
+
    * 在選單中點擊 **「⚙️ 開啟防暫停設定面板」**。
+  
+     
+     <img width="724" height="748" alt="image" src="https://github.com/user-attachments/assets/567a989d-555e-4521-b600-41283b254eec" />
+
 2. **新增與管理網域**：
    * 點擊面板內的 **「+ 一鍵填入當前網站」**，或手動輸入目標網域（例如 `elearn2.fju.edu.tw`）。
    * 點擊 **「新增」** 後，即可在下方列表中看到該網域。
