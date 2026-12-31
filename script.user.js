@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         教學影片防換頁暫停 (選單控制)
-// @namespace    https://github.com/your-github-username
-// @version      6.5.1
+// @namespace    https://github.com/davidegroup
+// @version      6.5.2
 // @description  在指定網域盡可能維持影片頁面的可見／焦點狀態；支援網域管理及匯入／匯出設定。
 // @author       ChatGPT
 // @license      MIT
